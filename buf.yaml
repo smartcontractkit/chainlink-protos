@@ -32,6 +32,13 @@ modules:
       except:
         - PACKAGE_DIRECTORY_MATCH
   - path: cre
+    # Module-level breaking config replaces the top-level default, so keep
+    # ignore_unstable_packages here. Paths are relative to the repo root.
+    breaking:
+      ignore_unstable_packages: true
+      ignore:
+        # cron trigger proto moved to the cap repo; allow its deletion.
+        - cre/capabilities/scheduler/cron/v1
     lint:
       except:
         # We're not using standard grpc generators, so these rules don't make sense

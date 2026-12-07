@@ -1887,41 +1887,6 @@ service HTTP {
 }
 `
 
-const schedulerCronV1TriggerEmbedded = `syntax = "proto3";
-
-package capabilities.scheduler.cron.v1;
-
-import "google/protobuf/timestamp.proto";
-import "tools/generator/v1alpha/cre_metadata.proto";
-
-message Config {
-  string schedule = 1; // Cron schedule string
-}
-
-message Payload {
-  google.protobuf.Timestamp scheduled_execution_time = 1;
-}
-
-message LegacyPayload {
-  option deprecated = true;
-  string scheduled_execution_time = 1; // Time that cron trigger's task execution had been scheduled to occur (RFC3339Nano formatted)
-}
-
-service Cron {
-  option (tools.generator.v1alpha.capability) = {
-    mode: MODE_DON
-    capability_id: "cron-trigger@1.0.0"
-  };
-
-  rpc Trigger(Config) returns (stream Payload);
-
-  rpc LegacyTrigger(Config) returns (stream LegacyPayload) {
-    option (tools.generator.v1alpha.method) = {map_to_untyped_api: true};
-    option deprecated = true;
-  }
-}
-`
-
 const v1alphaSdkEmbedded = `syntax = "proto3";
 
 package sdk.v1alpha;
@@ -2572,10 +2537,6 @@ var allFiles = []*embeddedFile{
 	{
 		name:    "capabilities/networking/http/v1alpha/trigger.proto",
 		content: networkingHttpV1alphaTriggerEmbedded,
-	},
-	{
-		name:    "capabilities/scheduler/cron/v1/trigger.proto",
-		content: schedulerCronV1TriggerEmbedded,
 	},
 	{
 		name:    "sdk/v1alpha/sdk.proto",
