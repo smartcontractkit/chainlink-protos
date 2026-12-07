@@ -1,0 +1,78 @@
+syntax = "proto3";
+
+package capabilities.scheduler.workflow.v1;
+
+import "google/protobuf/duration.proto";
+import "google/protobuf/timestamp.proto";
+import "tools/generator/v1alpha/cre_metadata.proto";
+
+// ScheduleRequest asks for a handler of the calling workflow to run later, once or on a fixed interval.
+message ScheduleRequest {
+  // The target of an OnSchedule trigger in the calling workflow. Each firing runs the handlers registered with it.
+  string target = 1;
+  // Required. When the first run is due. Workflows pass runtime.Now() plus a delay, so every node sends the same
+  // value and computes the same due times.
+  google.protobuf.Timestamp start_time = 2;
+  // The time between runs. Unset or zero runs the target once, at start_time.
+  google.protobuf.Duration interval = 3;
+  // No run is due after it. Unset means the schedule runs until it is cancelled or completed.
+  google.protobuf.Timestamp end_time = 4;
+  // Passed unchanged to every run.
+  bytes payload = 5;
+}
+
+message ScheduleResponse {
+  // The same on every node of the DON. Pass it to Cancel or Complete to stop the schedule.
+  string schedule_id = 1;
+}
+
+// CancelRequest stops a schedule before its end. No run is due after it.
+message CancelRequest {
+  string schedule_id = 1;
+}
+
+message CancelResponse {
+  // False when no schedule has this ID, for example because it already ended.
+  bool found = 1;
+}
+
+// CompleteRequest stops a schedule because its work is done, typically from inside one of its runs.
+message CompleteRequest {
+  string schedule_id = 1;
+}
+
+message CompleteResponse {
+  // False when no schedule has this ID, for example because it already ended.
+  bool found = 1;
+}
+
+// Config subscribes a handler to the firings of schedules with the same target in its own workflow.
+message Config {
+  string target = 1;
+}
+
+// Payload is the event of one firing.
+message Payload {
+  string schedule_id = 1;
+  // Starts at 1 and grows by one per due time, including due times that were skipped.
+  uint64 fire_number = 2;
+  // The due time of this firing, the same on every node.
+  google.protobuf.Timestamp scheduled_time = 3;
+  // The payload given to Schedule.
+  bytes payload = 4;
+  // The workflow and execution that created the schedule.
+  string parent_workflow_id = 5;
+  string parent_execution_id = 6;
+}
+
+service Scheduler {
+  option (tools.generator.v1alpha.capability) = {
+    mode: MODE_DON
+    capability_id: "workflow-scheduler@1.0.0"
+  };
+
+  rpc Schedule(ScheduleRequest) returns (ScheduleResponse);
+  rpc Cancel(CancelRequest) returns (CancelResponse);
+  rpc Complete(CompleteRequest) returns (CompleteResponse);
+  rpc OnSchedule(Config) returns (stream Payload);
+}
