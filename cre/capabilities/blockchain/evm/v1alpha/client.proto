@@ -427,6 +427,10 @@ service Client {
               value: 10212741611335999305
             },
             {
+              key: "zksync-testnet"
+              value: 17975710984556125607
+            },
+            {
               key: "private-testnet-basalt"
               value: 18362000170840307455
             }
