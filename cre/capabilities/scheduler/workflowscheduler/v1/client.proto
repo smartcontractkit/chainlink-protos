@@ -1,0 +1,88 @@
+syntax = "proto3";
+
+package capabilities.scheduler.workflowscheduler.v1;
+
+import "google/protobuf/duration.proto";
+import "google/protobuf/timestamp.proto";
+import "tools/generator/v1alpha/cre_metadata.proto";
+
+// Callback names a workflow-scheduled-trigger handler of the calling workflow.
+message Callback {
+  string callback = 1;
+}
+
+// OneTimeTriggerConfig fires once.
+message OneTimeTriggerConfig {
+  // When the run is due. Unset means the calling execution's DON time. That time is already past when the schedule
+  // is stored, so the run fires on the next scheduler round. A past time behaves the same way.
+  google.protobuf.Timestamp scheduled_for = 1;
+}
+
+// CronTriggerConfig fires at start_datetime, then every interval, strictly before end_datetime.
+message CronTriggerConfig {
+  // When the first run is due. Unset means the calling execution's DON time. That time is already past when the
+  // schedule is stored, so the first run fires on the next scheduler round.
+  google.protobuf.Timestamp start_datetime = 1;
+  // The time between runs, at least one minute.
+  google.protobuf.Duration interval = 2;
+  // No regular run is due at or after it. Unset means the schedule runs until it is cancelled or marked successful.
+  google.protobuf.Timestamp end_datetime = 3;
+  // When true and the schedule reaches end_datetime without a MarkSuccess, it fires once more with
+  // CONDITION_NEVER_MET at end_datetime.
+  bool terminate_on_success = 4;
+}
+
+// ScheduleRequest asks for a callback of the calling workflow to run later, once or on a fixed interval.
+message ScheduleRequest {
+  // The callback of a workflow-scheduled-trigger in the calling workflow. Each firing runs the handlers registered
+  // with it.
+  Callback callback = 1;
+  // When the schedule fires.
+  oneof trigger {
+    OneTimeTriggerConfig one_time = 2;
+    CronTriggerConfig cron = 3;
+  }
+  // Field 4 is kept for the transaction status trigger.
+  reserved 4;
+  // Passed unchanged to every run, at most 10 KiB.
+  bytes params = 5;
+  // A repeat with the same key returns the same schedule ID.
+  string idempotency_key = 6;
+}
+
+enum ScheduleStatus {
+  SCHEDULE_STATUS_UNSPECIFIED = 0;
+  SCHEDULE_ACCEPTED = 1;
+}
+
+message ScheduleReply {
+  // The same on every node of the DON. Pass it to Cancel or MarkSuccess to stop the schedule.
+  string schedule_id = 1;
+  ScheduleStatus status = 2;
+}
+
+// CancelRequest stops a schedule before its end. No run is due after it.
+message CancelRequest {
+  string schedule_id = 1;
+}
+
+message CancelReply {}
+
+// MarkSuccessRequest stops a schedule because its work is done, typically from inside one of its runs. Only an
+// active interval schedule with terminate_on_success can be marked successful.
+message MarkSuccessRequest {
+  string schedule_id = 1;
+}
+
+message MarkSuccessReply {}
+
+service Scheduler {
+  option (tools.generator.v1alpha.capability) = {
+    mode: MODE_DON
+    capability_id: "workflow-scheduler@1.0.0"
+  };
+
+  rpc Schedule(ScheduleRequest) returns (ScheduleReply);
+  rpc Cancel(CancelRequest) returns (CancelReply);
+  rpc MarkSuccess(MarkSuccessRequest) returns (MarkSuccessReply);
+}

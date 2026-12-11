@@ -1922,32 +1922,122 @@ service Cron {
 }
 `
 
-const schedulerWorkflowV1ClientEmbedded = `syntax = "proto3";
+const schedulerWorkflowscheduledV1TriggerEmbedded = `syntax = "proto3";
 
-package capabilities.scheduler.workflow.v1;
+package capabilities.scheduler.workflowscheduled.v1;
+
+import "google/protobuf/timestamp.proto";
+import "tools/generator/v1alpha/cre_metadata.proto";
+
+// TriggerConfig subscribes a handler to the firings of schedules that name this callback in its own workflow.
+message TriggerConfig {
+  string callback = 1;
+}
+
+enum ScheduledFireStatus {
+  SCHEDULED_FIRE_STATUS_UNSPECIFIED = 0;
+  SCHEDULED_FIRE_STATUS_FIRED = 1;
+  SCHEDULED_FIRE_STATUS_TIMEOUT = 2;
+  SCHEDULED_FIRE_STATUS_CONDITION_NEVER_MET = 3;
+}
+
+enum TriggerType {
+  TRIGGER_TYPE_UNSPECIFIED = 0;
+  TRIGGER_TYPE_ONE_TIME = 1;
+  TRIGGER_TYPE_CRON = 2;
+  TRIGGER_TYPE_TRANSACTION_STATUS = 3;
+}
+
+// ScheduledExecutionContext is the event of one firing.
+message ScheduledExecutionContext {
+  string schedule_id = 1;
+  ScheduledFireStatus status = 2;
+  TriggerType trigger_type = 3;
+  // The due time of this firing, the same on every node.
+  google.protobuf.Timestamp scheduled_for = 4;
+  // The workflow and execution that created the schedule.
+  string parent_workflow_id = 5;
+  string parent_workflow_name = 6;
+  string parent_execution_id = 7;
+  // Fields 8 to 10 are kept for chain_selector, transaction_hash and observed_state.
+  reserved 8 to 10;
+  // The params given to Schedule.
+  bytes params = 11;
+  // Starts at 1 and grows by one per due time, including due times that were skipped.
+  uint64 fire_number = 12;
+}
+
+service ScheduledTrigger {
+  option (tools.generator.v1alpha.capability) = {
+    mode: MODE_DON
+    capability_id: "workflow-scheduled-trigger@1.0.0"
+  };
+
+  rpc Trigger(TriggerConfig) returns (stream ScheduledExecutionContext);
+}
+`
+
+const schedulerWorkflowschedulerV1ClientEmbedded = `syntax = "proto3";
+
+package capabilities.scheduler.workflowscheduler.v1;
 
 import "google/protobuf/duration.proto";
 import "google/protobuf/timestamp.proto";
 import "tools/generator/v1alpha/cre_metadata.proto";
 
-// ScheduleRequest asks for a handler of the calling workflow to run later, once or on a fixed interval.
-message ScheduleRequest {
-  // The target of an OnSchedule trigger in the calling workflow. Each firing runs the handlers registered with it.
-  string target = 1;
-  // Required. When the first run is due. Workflows pass runtime.Now() plus a delay, so every node sends the same
-  // value and computes the same due times.
-  google.protobuf.Timestamp start_time = 2;
-  // The time between runs. Unset or zero runs the target once, at start_time.
-  google.protobuf.Duration interval = 3;
-  // No run is due after it. Unset means the schedule runs until it is cancelled or completed.
-  google.protobuf.Timestamp end_time = 4;
-  // Passed unchanged to every run.
-  bytes payload = 5;
+// Callback names a workflow-scheduled-trigger handler of the calling workflow.
+message Callback {
+  string callback = 1;
 }
 
-message ScheduleResponse {
-  // The same on every node of the DON. Pass it to Cancel or Complete to stop the schedule.
+// OneTimeTriggerConfig fires once.
+message OneTimeTriggerConfig {
+  // When the run is due. Unset means the calling execution's DON time. That time is already past when the schedule
+  // is stored, so the run fires on the next scheduler round. A past time behaves the same way.
+  google.protobuf.Timestamp scheduled_for = 1;
+}
+
+// CronTriggerConfig fires at start_datetime, then every interval, strictly before end_datetime.
+message CronTriggerConfig {
+  // When the first run is due. Unset means the calling execution's DON time. That time is already past when the
+  // schedule is stored, so the first run fires on the next scheduler round.
+  google.protobuf.Timestamp start_datetime = 1;
+  // The time between runs, at least one minute.
+  google.protobuf.Duration interval = 2;
+  // No regular run is due at or after it. Unset means the schedule runs until it is cancelled or marked successful.
+  google.protobuf.Timestamp end_datetime = 3;
+  // When true and the schedule reaches end_datetime without a MarkSuccess, it fires once more with
+  // CONDITION_NEVER_MET at end_datetime.
+  bool terminate_on_success = 4;
+}
+
+// ScheduleRequest asks for a callback of the calling workflow to run later, once or on a fixed interval.
+message ScheduleRequest {
+  // The callback of a workflow-scheduled-trigger in the calling workflow. Each firing runs the handlers registered
+  // with it.
+  Callback callback = 1;
+  // When the schedule fires.
+  oneof trigger {
+    OneTimeTriggerConfig one_time = 2;
+    CronTriggerConfig cron = 3;
+  }
+  // Field 4 is kept for the transaction status trigger.
+  reserved 4;
+  // Passed unchanged to every run, at most 10 KiB.
+  bytes params = 5;
+  // A repeat with the same key returns the same schedule ID.
+  string idempotency_key = 6;
+}
+
+enum ScheduleStatus {
+  SCHEDULE_STATUS_UNSPECIFIED = 0;
+  SCHEDULE_ACCEPTED = 1;
+}
+
+message ScheduleReply {
+  // The same on every node of the DON. Pass it to Cancel or MarkSuccess to stop the schedule.
   string schedule_id = 1;
+  ScheduleStatus status = 2;
 }
 
 // CancelRequest stops a schedule before its end. No run is due after it.
@@ -1955,39 +2045,15 @@ message CancelRequest {
   string schedule_id = 1;
 }
 
-message CancelResponse {
-  // False when no schedule has this ID, for example because it already ended.
-  bool found = 1;
-}
+message CancelReply {}
 
-// CompleteRequest stops a schedule because its work is done, typically from inside one of its runs.
-message CompleteRequest {
+// MarkSuccessRequest stops a schedule because its work is done, typically from inside one of its runs. Only an
+// active interval schedule with terminate_on_success can be marked successful.
+message MarkSuccessRequest {
   string schedule_id = 1;
 }
 
-message CompleteResponse {
-  // False when no schedule has this ID, for example because it already ended.
-  bool found = 1;
-}
-
-// Config subscribes a handler to the firings of schedules with the same target in its own workflow.
-message Config {
-  string target = 1;
-}
-
-// Payload is the event of one firing.
-message Payload {
-  string schedule_id = 1;
-  // Starts at 1 and grows by one per due time, including due times that were skipped.
-  uint64 fire_number = 2;
-  // The due time of this firing, the same on every node.
-  google.protobuf.Timestamp scheduled_time = 3;
-  // The payload given to Schedule.
-  bytes payload = 4;
-  // The workflow and execution that created the schedule.
-  string parent_workflow_id = 5;
-  string parent_execution_id = 6;
-}
+message MarkSuccessReply {}
 
 service Scheduler {
   option (tools.generator.v1alpha.capability) = {
@@ -1995,10 +2061,9 @@ service Scheduler {
     capability_id: "workflow-scheduler@1.0.0"
   };
 
-  rpc Schedule(ScheduleRequest) returns (ScheduleResponse);
-  rpc Cancel(CancelRequest) returns (CancelResponse);
-  rpc Complete(CompleteRequest) returns (CompleteResponse);
-  rpc OnSchedule(Config) returns (stream Payload);
+  rpc Schedule(ScheduleRequest) returns (ScheduleReply);
+  rpc Cancel(CancelRequest) returns (CancelReply);
+  rpc MarkSuccess(MarkSuccessRequest) returns (MarkSuccessReply);
 }
 `
 
@@ -2658,8 +2723,12 @@ var allFiles = []*embeddedFile{
 		content: schedulerCronV1TriggerEmbedded,
 	},
 	{
-		name:    "capabilities/scheduler/workflow/v1/client.proto",
-		content: schedulerWorkflowV1ClientEmbedded,
+		name:    "capabilities/scheduler/workflowscheduled/v1/trigger.proto",
+		content: schedulerWorkflowscheduledV1TriggerEmbedded,
+	},
+	{
+		name:    "capabilities/scheduler/workflowscheduler/v1/client.proto",
+		content: schedulerWorkflowschedulerV1ClientEmbedded,
 	},
 	{
 		name:    "sdk/v1alpha/sdk.proto",

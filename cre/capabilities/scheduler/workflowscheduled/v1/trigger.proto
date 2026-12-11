@@ -1,0 +1,53 @@
+syntax = "proto3";
+
+package capabilities.scheduler.workflowscheduled.v1;
+
+import "google/protobuf/timestamp.proto";
+import "tools/generator/v1alpha/cre_metadata.proto";
+
+// TriggerConfig subscribes a handler to the firings of schedules that name this callback in its own workflow.
+message TriggerConfig {
+  string callback = 1;
+}
+
+enum ScheduledFireStatus {
+  SCHEDULED_FIRE_STATUS_UNSPECIFIED = 0;
+  SCHEDULED_FIRE_STATUS_FIRED = 1;
+  SCHEDULED_FIRE_STATUS_TIMEOUT = 2;
+  SCHEDULED_FIRE_STATUS_CONDITION_NEVER_MET = 3;
+}
+
+enum TriggerType {
+  TRIGGER_TYPE_UNSPECIFIED = 0;
+  TRIGGER_TYPE_ONE_TIME = 1;
+  TRIGGER_TYPE_CRON = 2;
+  TRIGGER_TYPE_TRANSACTION_STATUS = 3;
+}
+
+// ScheduledExecutionContext is the event of one firing.
+message ScheduledExecutionContext {
+  string schedule_id = 1;
+  ScheduledFireStatus status = 2;
+  TriggerType trigger_type = 3;
+  // The due time of this firing, the same on every node.
+  google.protobuf.Timestamp scheduled_for = 4;
+  // The workflow and execution that created the schedule.
+  string parent_workflow_id = 5;
+  string parent_workflow_name = 6;
+  string parent_execution_id = 7;
+  // Fields 8 to 10 are kept for chain_selector, transaction_hash and observed_state.
+  reserved 8 to 10;
+  // The params given to Schedule.
+  bytes params = 11;
+  // Starts at 1 and grows by one per due time, including due times that were skipped.
+  uint64 fire_number = 12;
+}
+
+service ScheduledTrigger {
+  option (tools.generator.v1alpha.capability) = {
+    mode: MODE_DON
+    capability_id: "workflow-scheduled-trigger@1.0.0"
+  };
+
+  rpc Trigger(TriggerConfig) returns (stream ScheduledExecutionContext);
+}
