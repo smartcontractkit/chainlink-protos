@@ -69,4 +69,8 @@ enum MeterAction {
   // A one-off instantaneous consumption billed per occurrence; never
   // snapshotted.
   METER_ACTION_USAGE = 4;
+  // A per-workflow registry state fact (emitted level 0 or 1 in the event
+  // ID): never billed directly — it maintains the workflow's state row and
+  // gates count releases on the resource it is declared against.
+  METER_ACTION_WORKFLOW_STATE = 5;
 }
