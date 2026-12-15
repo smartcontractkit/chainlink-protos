@@ -41,9 +41,7 @@ const (
 	// A one-off instantaneous consumption billed per occurrence; never
 	// snapshotted.
 	MeterAction_METER_ACTION_USAGE MeterAction = 4
-	// A per-workflow registry state fact (emitted level 0 or 1 in the event
-	// ID): never billed directly — it maintains the workflow's state row and
-	// gates count releases on the resource it is declared against.
+	// A per-workflow state fact (emitted level 0 or 1 in the event ID).
 	MeterAction_METER_ACTION_WORKFLOW_STATE MeterAction = 5
 )
 
