@@ -70,5 +70,5 @@ enum MeterAction {
   // snapshotted.
   METER_ACTION_USAGE = 4;
   // A per-workflow state fact (emitted level 0 or 1 in the event ID).
-  METER_ACTION_WORKFLOW_STATE = 5;
+  METER_ACTION_STATE_UPDATE = 5;
 }
