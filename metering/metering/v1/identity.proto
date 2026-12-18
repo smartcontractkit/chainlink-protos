@@ -69,4 +69,6 @@ enum MeterAction {
   // A one-off instantaneous consumption billed per occurrence; never
   // snapshotted.
   METER_ACTION_USAGE = 4;
+  // A per-workflow state fact (emitted level 0 or 1 in the event ID).
+  METER_ACTION_STATE_UPDATE = 5;
 }

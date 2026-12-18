@@ -41,6 +41,8 @@ const (
 	// A one-off instantaneous consumption billed per occurrence; never
 	// snapshotted.
 	MeterAction_METER_ACTION_USAGE MeterAction = 4
+	// A per-workflow state fact (emitted level 0 or 1 in the event ID).
+	MeterAction_METER_ACTION_STATE_UPDATE MeterAction = 5
 )
 
 // Enum value maps for MeterAction.
@@ -51,13 +53,15 @@ var (
 		2: "METER_ACTION_RELEASE",
 		3: "METER_ACTION_UPDATE",
 		4: "METER_ACTION_USAGE",
+		5: "METER_ACTION_STATE_UPDATE",
 	}
 	MeterAction_value = map[string]int32{
-		"METER_ACTION_UNSPECIFIED": 0,
-		"METER_ACTION_RESERVE":     1,
-		"METER_ACTION_RELEASE":     2,
-		"METER_ACTION_UPDATE":      3,
-		"METER_ACTION_USAGE":       4,
+		"METER_ACTION_UNSPECIFIED":  0,
+		"METER_ACTION_RESERVE":      1,
+		"METER_ACTION_RELEASE":      2,
+		"METER_ACTION_UPDATE":       3,
+		"METER_ACTION_USAGE":        4,
+		"METER_ACTION_STATE_UPDATE": 5,
 	}
 )
 
@@ -297,13 +301,14 @@ const file_metering_v1_identity_proto_rawDesc = "" +
 	"\x04_don\"=\n" +
 	"\vDonIdentity\x12\x15\n" +
 	"\x06don_id\x18\x01 \x01(\tR\x05donId\x12\x17\n" +
-	"\anode_id\x18\x02 \x01(\tR\x06nodeId*\x90\x01\n" +
+	"\anode_id\x18\x02 \x01(\tR\x06nodeId*\xaf\x01\n" +
 	"\vMeterAction\x12\x1c\n" +
 	"\x18METER_ACTION_UNSPECIFIED\x10\x00\x12\x18\n" +
 	"\x14METER_ACTION_RESERVE\x10\x01\x12\x18\n" +
 	"\x14METER_ACTION_RELEASE\x10\x02\x12\x17\n" +
 	"\x13METER_ACTION_UPDATE\x10\x03\x12\x16\n" +
-	"\x12METER_ACTION_USAGE\x10\x04BCZAgithub.com/smartcontractkit/chainlink-protos/metering/go;meteringb\x06proto3"
+	"\x12METER_ACTION_USAGE\x10\x04\x12\x1d\n" +
+	"\x19METER_ACTION_STATE_UPDATE\x10\x05BCZAgithub.com/smartcontractkit/chainlink-protos/metering/go;meteringb\x06proto3"
 
 var (
 	file_metering_v1_identity_proto_rawDescOnce sync.Once
