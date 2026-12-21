@@ -89,6 +89,10 @@ beholder:
 
     - entity: ChainTransactionObserved
       schema: "workflows/v2/chain_transaction_observed.proto"
+      references:
+        - name: "workflows/v2/cre_info.proto"
+          subject: "beholder__cre__messages-workflows.v2.CreInfo"
+          version: 1
 
     - entity: Workflow
       schema: "workflows/v2/workflow.proto"

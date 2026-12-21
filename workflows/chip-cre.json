@@ -191,7 +191,14 @@
     },
     {
       "entity": "workflows.v2.ChainTransactionObserved",
-      "path": "workflows/v2/chain_transaction_observed.proto"
+      "path": "workflows/v2/chain_transaction_observed.proto",
+      "references": [
+        {
+          "name": "workflows/v2/cre_info.proto",
+          "entity": "workflows.v2.CreInfo",
+          "path": "workflows/v2/cre_info.proto"
+        }
+      ]
     },
     {
       "entity": "workflows.v2.WorkflowExecutionFinished",
