@@ -160,7 +160,23 @@ type ChainTransactionObserved struct {
 	// Outcome of the report transmission as seen by the forwarder, when the chain reports one.
 	TransmissionOutcome TransmissionOutcome `protobuf:"varint,7,opt,name=transmission_outcome,json=transmissionOutcome,proto3,enum=workflows.v2.TransmissionOutcome" json:"transmission_outcome,omitempty"`
 	// IsBilled indicates whether the customer was build for this tx.
-	IsBilled      bool `protobuf:"varint,8,opt,name=is_billed,json=isBilled,proto3" json:"is_billed,omitempty"`
+	IsBilled bool `protobuf:"varint,8,opt,name=is_billed,json=isBilled,proto3" json:"is_billed,omitempty"`
+	// Identity of the node that emitted the event and the DON/registry it runs in.
+	CreInfo *CreInfo `protobuf:"bytes,9,opt,name=cre_info,json=creInfo,proto3" json:"cre_info,omitempty"`
+	// Organization that owns the workflow. Empty when the platform did not provide one.
+	OrganizationId string `protobuf:"bytes,10,opt,name=organization_id,json=organizationId,proto3" json:"organization_id,omitempty"`
+	// Step reference ID of the capability call within the workflow (RequestMetadata.ReferenceID).
+	StepRef string `protobuf:"bytes,11,opt,name=step_ref,json=stepRef,proto3" json:"step_ref,omitempty"`
+	// Unix milliseconds of the workflow execution timestamp the capability request carried.
+	ExecutionTimestampMs int64 `protobuf:"varint,12,opt,name=execution_timestamp_ms,json=executionTimestampMs,proto3" json:"execution_timestamp_ms,omitempty"`
+	// Fee paid for the transaction, as a base-10 non-negative integer in the chain's smallest
+	// unit (EVM: wei, Solana: lamports, Aptos: octas). The unit follows from chain_selector.
+	// Unset when the fee is not known, for example when the write failed before a receipt.
+	Fee *string `protobuf:"bytes,13,opt,name=fee,proto3,oneof" json:"fee,omitempty"`
+	// Chain-native inclusion height of the transaction. EVM: block number. Solana: slot.
+	// Aptos: block height. Stellar: ledger sequence.
+	// Unset when the transaction has not been included.
+	BlockNumber   *uint64 `protobuf:"varint,14,opt,name=block_number,json=blockNumber,proto3,oneof" json:"block_number,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -251,11 +267,53 @@ func (x *ChainTransactionObserved) GetIsBilled() bool {
 	return false
 }
 
+func (x *ChainTransactionObserved) GetCreInfo() *CreInfo {
+	if x != nil {
+		return x.CreInfo
+	}
+	return nil
+}
+
+func (x *ChainTransactionObserved) GetOrganizationId() string {
+	if x != nil {
+		return x.OrganizationId
+	}
+	return ""
+}
+
+func (x *ChainTransactionObserved) GetStepRef() string {
+	if x != nil {
+		return x.StepRef
+	}
+	return ""
+}
+
+func (x *ChainTransactionObserved) GetExecutionTimestampMs() int64 {
+	if x != nil {
+		return x.ExecutionTimestampMs
+	}
+	return 0
+}
+
+func (x *ChainTransactionObserved) GetFee() string {
+	if x != nil && x.Fee != nil {
+		return *x.Fee
+	}
+	return ""
+}
+
+func (x *ChainTransactionObserved) GetBlockNumber() uint64 {
+	if x != nil && x.BlockNumber != nil {
+		return *x.BlockNumber
+	}
+	return 0
+}
+
 var File_workflows_v2_chain_transaction_observed_proto protoreflect.FileDescriptor
 
 const file_workflows_v2_chain_transaction_observed_proto_rawDesc = "" +
 	"\n" +
-	"-workflows/v2/chain_transaction_observed.proto\x12\fworkflows.v2\"\xfd\x02\n" +
+	"-workflows/v2/chain_transaction_observed.proto\x12\fworkflows.v2\x1a\x1bworkflows/v2/cre_info.proto\"\x81\x05\n" +
 	"\x18ChainTransactionObserved\x122\n" +
 	"\x15workflow_execution_id\x18\x01 \x01(\tR\x13workflowExecutionId\x12\x1f\n" +
 	"\vworkflow_id\x18\x02 \x01(\tR\n" +
@@ -265,7 +323,16 @@ const file_workflows_v2_chain_transaction_observed_proto_rawDesc = "" +
 	"\ttx_status\x18\x05 \x01(\x0e2\x16.workflows.v2.TxStatusR\btxStatus\x12$\n" +
 	"\x0eobserved_at_ms\x18\x06 \x01(\x03R\fobservedAtMs\x12T\n" +
 	"\x14transmission_outcome\x18\a \x01(\x0e2!.workflows.v2.TransmissionOutcomeR\x13transmissionOutcome\x12\x1b\n" +
-	"\tis_billed\x18\b \x01(\bR\bisBilled*j\n" +
+	"\tis_billed\x18\b \x01(\bR\bisBilled\x120\n" +
+	"\bcre_info\x18\t \x01(\v2\x15.workflows.v2.CreInfoR\acreInfo\x12'\n" +
+	"\x0forganization_id\x18\n" +
+	" \x01(\tR\x0eorganizationId\x12\x19\n" +
+	"\bstep_ref\x18\v \x01(\tR\astepRef\x124\n" +
+	"\x16execution_timestamp_ms\x18\f \x01(\x03R\x14executionTimestampMs\x12\x15\n" +
+	"\x03fee\x18\r \x01(\tH\x00R\x03fee\x88\x01\x01\x12&\n" +
+	"\fblock_number\x18\x0e \x01(\x04H\x01R\vblockNumber\x88\x01\x01B\x06\n" +
+	"\x04_feeB\x0f\n" +
+	"\r_block_number*j\n" +
 	"\bTxStatus\x12\x19\n" +
 	"\x15TX_STATUS_UNSPECIFIED\x10\x00\x12\x15\n" +
 	"\x11TX_STATUS_SUCCESS\x10\x01\x12\x16\n" +
@@ -297,15 +364,17 @@ var file_workflows_v2_chain_transaction_observed_proto_goTypes = []any{
 	(TxStatus)(0),                    // 0: workflows.v2.TxStatus
 	(TransmissionOutcome)(0),         // 1: workflows.v2.TransmissionOutcome
 	(*ChainTransactionObserved)(nil), // 2: workflows.v2.ChainTransactionObserved
+	(*CreInfo)(nil),                  // 3: workflows.v2.CreInfo
 }
 var file_workflows_v2_chain_transaction_observed_proto_depIdxs = []int32{
 	0, // 0: workflows.v2.ChainTransactionObserved.tx_status:type_name -> workflows.v2.TxStatus
 	1, // 1: workflows.v2.ChainTransactionObserved.transmission_outcome:type_name -> workflows.v2.TransmissionOutcome
-	2, // [2:2] is the sub-list for method output_type
-	2, // [2:2] is the sub-list for method input_type
-	2, // [2:2] is the sub-list for extension type_name
-	2, // [2:2] is the sub-list for extension extendee
-	0, // [0:2] is the sub-list for field type_name
+	3, // 2: workflows.v2.ChainTransactionObserved.cre_info:type_name -> workflows.v2.CreInfo
+	3, // [3:3] is the sub-list for method output_type
+	3, // [3:3] is the sub-list for method input_type
+	3, // [3:3] is the sub-list for extension type_name
+	3, // [3:3] is the sub-list for extension extendee
+	0, // [0:3] is the sub-list for field type_name
 }
 
 func init() { file_workflows_v2_chain_transaction_observed_proto_init() }
@@ -313,6 +382,8 @@ func file_workflows_v2_chain_transaction_observed_proto_init() {
 	if File_workflows_v2_chain_transaction_observed_proto != nil {
 		return
 	}
+	file_workflows_v2_cre_info_proto_init()
+	file_workflows_v2_chain_transaction_observed_proto_msgTypes[0].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{

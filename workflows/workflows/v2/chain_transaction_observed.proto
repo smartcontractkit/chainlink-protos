@@ -2,6 +2,8 @@ syntax = "proto3";
 
 package workflows.v2;
 
+import "workflows/v2/cre_info.proto";
+
 option go_package = "github.com/smartcontractkit/chainlink-protos/workflows/go/v2";
 
 // TxStatus is the on-chain outcome of the billed transaction, as known when the capability
@@ -49,4 +51,20 @@ message ChainTransactionObserved {
   TransmissionOutcome transmission_outcome = 7;
   // IsBilled indicates whether the customer was build for this tx.
   bool is_billed = 8;
+  // Identity of the node that emitted the event and the DON/registry it runs in.
+  CreInfo cre_info = 9;
+  // Organization that owns the workflow. Empty when the platform did not provide one.
+  string organization_id = 10;
+  // Step reference ID of the capability call within the workflow (RequestMetadata.ReferenceID).
+  string step_ref = 11;
+  // Unix milliseconds of the workflow execution timestamp the capability request carried.
+  int64 execution_timestamp_ms = 12;
+  // Fee paid for the transaction, as a base-10 non-negative integer in the chain's smallest
+  // unit (EVM: wei, Solana: lamports, Aptos: octas). The unit follows from chain_selector.
+  // Unset when the fee is not known, for example when the write failed before a receipt.
+  optional string fee = 13;
+  // Chain-native inclusion height of the transaction. EVM: block number. Solana: slot.
+  // Aptos: block height. Stellar: ledger sequence.
+  // Unset when the transaction has not been included.
+  optional uint64 block_number = 14;
 }
